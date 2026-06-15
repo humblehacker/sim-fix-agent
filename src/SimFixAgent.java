@@ -5,15 +5,27 @@ import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
+import java.io.FileWriter;
+import java.io.PrintWriter;
 import java.lang.instrument.ClassFileTransformer;
 import java.lang.instrument.Instrumentation;
 import java.security.ProtectionDomain;
+import java.time.Instant;
 
 public final class SimFixAgent {
     static final String TARGET = "com/jetbrains/cidr/execution/simulatorSupport/SimulatorDeviceType";
+    static final String LOG_PATH = System.getProperty("user.home") + "/sim-fix-agent.log";
+
+    static void log(String msg) {
+        String line = Instant.now() + " " + msg;
+        System.out.println("[sim-fix-agent] " + msg);
+        try (PrintWriter pw = new PrintWriter(new FileWriter(LOG_PATH, true))) {
+            pw.println(line);
+        } catch (Throwable ignored) {}
+    }
 
     public static void premain(String args, Instrumentation inst) {
-        System.out.println("[sim-fix-agent] loaded; will patch " + TARGET);
+        log("loaded; will patch " + TARGET);
         inst.addTransformer(new ClassFileTransformer() {
             @Override
             public byte[] transform(ClassLoader loader, String name, Class<?> classBeingRedefined,
@@ -51,10 +63,10 @@ public final class SimFixAgent {
                             return mv;
                         }
                     }, 0);
-                    System.out.println("[sim-fix-agent] patched " + TARGET);
+                    log("patched " + TARGET);
                     return cw.toByteArray();
                 } catch (Throwable t) {
-                    System.err.println("[sim-fix-agent] patch failed, leaving class untouched: " + t);
+                    log("patch failed, leaving class untouched: " + t);
                     return null;
                 }
             }
